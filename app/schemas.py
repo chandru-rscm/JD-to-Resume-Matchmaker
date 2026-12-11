@@ -21,6 +21,7 @@ class JD(Lenient):
     min_exp: float | None = None
     education_requirements: list[str] = []
     responsibilities: list[str] = []
+    must_have: list[str] = []  # knockout skills, set by the recruiter (never by the LLM)
 
 
 class Experience(Lenient):
@@ -64,3 +65,12 @@ class Comparison(Lenient):
     summary: str = ""
     why_top_ranked_first: str = ""
     key_differences: list[str] = []
+
+
+class Question(Lenient):
+    question: str
+    why: str = ""
+
+
+class Questions(Lenient):
+    questions: list[Question] = []

@@ -1,0 +1,8 @@
+.venv
+.env
+resumes
+legacy
+tests
+.git
+__pycache__
+*.pyc

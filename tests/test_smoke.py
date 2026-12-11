@@ -11,10 +11,18 @@ from docx import Document
 from fastapi.testclient import TestClient
 
 from app import llm
+import pytest
+
+import app.main as main
 from app.main import app
-from app.schemas import JD, Comparison, Resume, Score, SkillMatch
+from app.schemas import JD, Comparison, Questions, Question, Resume, Score, SkillMatch
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def open_access(monkeypatch):
+    monkeypatch.setattr(main, "CODES", [])
 
 
 async def fake_call_json(system, user, model_cls, max_attempts=4):
@@ -28,11 +36,16 @@ async def fake_call_json(system, user, model_cls, max_attempts=4):
             skills_score=50 + n,
             experience_score=60,
             education_score=100,
-            skill_matches=[SkillMatch(skill="Python", level="strong", evidence="built X")],
+            skill_matches=[
+                SkillMatch(skill="Python", level="strong", evidence="built X"),
+                SkillMatch(skill="AWS", level="none"),
+            ],
             strengths=["Python"],
             gaps=["AWS"],
             verdict="ok",
         )
+    if model_cls is Questions:
+        return Questions(questions=[Question(question="Q1", why="w")])
     return Comparison(summary="s", why_top_ranked_first="w", key_differences=["d"])
 
 
@@ -88,3 +101,60 @@ def test_rejects_too_many():
 def test_rejects_short_jd():
     files = [("files", ("a.docx", make_docx("x" * 80), DOCX_MIME))]
     assert client.post("/api/analyze", data={"jd": "too short"}, files=files).status_code == 400
+
+
+def test_jd_as_document(monkeypatch):
+    monkeypatch.setattr(llm, "call_json", fake_call_json)
+    files = [
+        ("files", ("a.docx", make_docx("Alice Python developer with projects. " * 5), DOCX_MIME)),
+        ("jd_file", ("jd.docx", make_docx(JD_TEXT), DOCX_MIME)),
+    ]
+    r = client.post("/api/analyze", files=files)
+    assert r.status_code == 200 and "event: jd" in r.text
+
+
+def test_jd_as_txt(monkeypatch):
+    monkeypatch.setattr(llm, "call_json", fake_call_json)
+    files = [
+        ("files", ("a.docx", make_docx("Alice Python developer with projects. " * 5), DOCX_MIME)),
+        ("jd_file", ("jd.txt", JD_TEXT.encode(), "text/plain")),
+    ]
+    assert client.post("/api/analyze", files=files).status_code == 200
+
+
+def test_jd_bad_type():
+    files = [
+        ("files", ("a.docx", make_docx("x" * 80), DOCX_MIME)),
+        ("jd_file", ("jd.png", b"x", "image/png")),
+    ]
+    assert client.post("/api/analyze", files=files).status_code == 400
+
+
+def test_gate(monkeypatch):
+    monkeypatch.setattr(main, "CODES", ["secret1", "secret2"])
+    assert client.get("/api/check").status_code == 401
+    assert client.get("/api/check", headers={"X-Access-Code": "nope"}).status_code == 401
+    assert client.get("/api/check", headers={"X-Access-Code": "secret2"}).status_code == 200
+    files = [("files", ("a.docx", make_docx("x" * 80), DOCX_MIME))]
+    assert client.post("/api/analyze", data={"jd": JD_TEXT}, files=files).status_code == 401
+
+
+def test_parse_jd_then_analyze_with_must_have(monkeypatch):
+    monkeypatch.setattr(llm, "call_json", fake_call_json)
+    r = client.post("/api/parse-jd", data={"jd": JD_TEXT})
+    assert r.status_code == 200 and r.json()["req_skills"]
+    job = r.json()
+    job["preferred_skills"] = ["AWS"]
+    job["must_have"] = ["AWS"]
+    import json as _json
+
+    files = [("files", ("a.docx", make_docx("Alice Python developer with projects. " * 5), DOCX_MIME))]
+    r = client.post("/api/analyze", data={"jd_json": _json.dumps(job)}, files=files)
+    assert r.status_code == 200
+    assert '"knockouts": ["AWS"]' in r.text
+
+
+def test_questions(monkeypatch):
+    monkeypatch.setattr(llm, "call_json", fake_call_json)
+    r = client.post("/api/questions", json={"role": "SDE", "gaps": ["AWS"]})
+    assert r.status_code == 200 and r.json()["questions"][0]["question"] == "Q1"

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matchmaker · JD to Resume</title>
+<style>
+:root{--bg:#0b0c0f;--panel:#14161b;--line:#23262e;--tx:#e8e9ec;--mut:#8b8f9a;--ac:#7c8cff;--ok:#3ecf8e;--mid:#f5b942;--bad:#ef5b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.3px}
+.sub{color:var(--mut);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+label.h,.h2{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 8px}
+.h2{margin-top:16px}
+textarea{width:100%;height:170px;resize:vertical;background:transparent;color:var(--tx);border:0;outline:0;font:inherit}
+input[type=text],input[type=password],input[type=number]{background:#0f1115;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;outline:0}
+input:focus{border-color:var(--ac)}
+.drop{border:1.5px dashed var(--line);border-radius:10px;height:120px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut);cursor:pointer;transition:.15s}
+.drop.on,.drop:hover{border-color:var(--ac);color:var(--tx)}
+.files{margin-top:10px;max-height:84px;overflow:auto;font-size:13px}
+.files div{display:flex;justify-content:space-between;padding:2px 0;color:var(--mut)}
+.files button{background:none;border:0;color:var(--mut);cursor:pointer}
+.btn{background:var(--ac);color:#0b0c0f;border:0;border-radius:10px;padding:11px 22px;font:600 15px inherit;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ghost{background:transparent;color:var(--tx);border:1px solid var(--line);font-weight:500;padding:8px 14px;font-size:13px}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:18px 0}
+#status{color:var(--mut);font-size:14px}
+.err{color:var(--bad)}
+.gate{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px}
+.gbox{width:100%;max-width:400px}
+.gbox input{width:100%;margin:6px 0 12px}
+.priv{color:var(--mut);font-size:12px;margin:14px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:2px;background:#0f1115;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 4px;font-size:13px}
+.chip button{background:none;border:0;color:var(--mut);cursor:pointer;padding:2px 5px}
+.chip.must{border-color:var(--bad)}.chip.must .fl{color:var(--bad)}
+#review input[type=text]{width:100%;max-width:340px}
+#results{display:none;margin-top:28px}
+.bar{display:flex;gap:22px;flex-wrap:wrap;align-items:center;margin-bottom:16px;font-size:13px;color:var(--mut)}
+.bar label{display:flex;gap:8px;align-items:center}
+.bar input[type=range]{width:90px;accent-color:var(--ac)}
+.sec{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:26px 0 10px}
+.ai{white-space:pre-wrap}
+.ai li{margin:4px 0}
+.mx{overflow-x:auto}
+table{border-collapse:collapse;font-size:12.5px;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{color:var(--mut);font-weight:500}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
+.cmp td,.cmp th{white-space:normal;text-align:left;vertical-align:top;min-width:190px}
+.c{display:inline-block;width:22px;height:22px;border-radius:6px}
+.strong{background:var(--ok)}.partial{background:var(--mid)}.none{background:#2a2d36}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.top{display:flex;gap:14px;align-items:center}
+.rank{color:var(--mut);width:28px}
+.nm{flex:1;min-width:0}.nm b{display:block;font-size:16px}.nm span{color:var(--mut);font-size:13px}
+.big{font-size:30px;font-weight:700;letter-spacing:-1px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
+.mini div{font-size:12px;color:var(--mut)}
+.track{height:5px;background:#23262e;border-radius:3px;margin-top:4px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:3px}
+.star{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut)}
+.star.on{color:var(--mid)}
+.ko{display:inline-block;border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:2px 8px;font-size:12px;margin-bottom:8px}
+.cbx{font-size:12px;color:var(--mut);display:flex;gap:4px;align-items:center}
+details{margin-top:8px;color:var(--mut);font-size:14px}
+summary{cursor:pointer;color:var(--tx)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+@media(max-width:700px){.cols{grid-template-columns:1fr}}
+ul,ol{margin:4px 0;padding-left:18px}
+.note{color:var(--mut);font-size:12px;margin-top:30px}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--line:#ccc;--tx:#111;--mut:#555}
+  .noprint,.star,.cbx,summary,#gate{display:none!important}
+  .card{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<div id="gate" class="gate">
+  <div class="panel gbox">
+    <h1>Matchmaker</h1>
+    <p class="sub" style="margin-bottom:14px">Enter your access code to continue.</p>
+    <input id="code" type="password" placeholder="Access code" autocomplete="off">
+    <button class="btn" id="enter" style="width:100%">Enter</button>
+    <div id="gerr" class="err" style="margin-top:8px"></div>
+    <p class="priv">Privacy: resumes and job descriptions are processed in memory and are not stored by this app. Their text is sent to an AI provider (Groq) to produce scores, with names and contact details removed before scoring. Only upload files you are permitted to process.</p>
+  </div>
+</div>
+
+<main id="app" style="display:none">
+  <h1>Matchmaker</h1>
+  <p class="sub noprint">Add a job description and up to 10 resumes. Review the requirements, then get a ranked, explainable comparison.</p>
+
+  <div class="grid noprint">
+    <div class="panel">
+      <label class="h">Job description</label>
+      <textarea id="jd" placeholder="Paste the full job description here…"></textarea>
+      <div class="row" style="margin:8px 0 0">
+        <button class="btn ghost" id="jdbtn" type="button">Or upload a document (PDF, DOCX, TXT)</button>
+        <span id="jdname" style="font-size:13px;color:var(--mut)"></span>
+      </div>
+      <input type="file" id="jdpick" accept=".pdf,.docx,.txt" hidden>
+    </div>
+    <div class="panel">
+      <label class="h">Resumes (PDF or DOCX, max 10)</label>
+      <div class="drop" id="drop">Drop files here or click to browse</div>
+      <input type="file" id="pick" accept=".pdf,.docx" multiple hidden>
+      <div class="files" id="files"></div>
+    </div>
+  </div>
+
+  <div class="row noprint">
+    <button class="btn" id="next" disabled>Review requirements</button>
+    <span id="status"></span>
+  </div>
+
+  <section id="review" class="panel noprint" style="display:none">
+    <label class="h">Review requirements · tap ⚑ to make a skill a must-have (knockout)</label>
+    <div>Role: <b id="role"></b></div>
+    <div class="h2">Required skills</div><div class="chips" id="creq"></div>
+    <input type="text" id="areq" placeholder="Add a required skill, press Enter">
+    <div class="h2">Preferred skills</div><div class="chips" id="cpref"></div>
+    <input type="text" id="apref" placeholder="Add a preferred skill, press Enter">
+    <div class="h2">Minimum experience (years)</div>
+    <input type="number" id="minexp" min="0" step="0.5" style="width:120px" placeholder="none">
+    <div class="h2">Education requirements</div><div id="edu" style="color:var(--mut);font-size:14px"></div>
+    <div class="row" style="margin-bottom:0">
+      <button class="btn" id="go">Run analysis</button>
+      <button class="btn ghost" id="back">Back</button>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="bar noprint">
+      <b style="color:var(--tx)">Weights</b>
+      <label>Skills <input type="range" id="ws" min="0" max="100" value="50"><span id="vs">50</span></label>
+      <label>Experience <input type="range" id="we" min="0" max="100" value="30"><span id="ve">30</span></label>
+      <label>Education <input type="range" id="wd" min="0" max="100" value="20"><span id="vd">20</span></label>
+      <label>Min score <input type="range" id="min" min="0" max="100" value="0"><span id="vm">0</span></label>
+      <label><input type="checkbox" id="only"> Shortlist only</label>
+      <label><input type="checkbox" id="hko"> Hide knocked-out</label>
+      <button class="btn ghost" id="csv">Export CSV</button>
+      <button class="btn ghost" id="print">Print report</button>
+    </div>
+    <div id="ai"></div>
+    <div id="mx"></div>
+    <div id="cmpv"></div>
+    <div class="sec">Candidates <span class="noprint" style="text-transform:none;letter-spacing:0">· tick “Compare” on 2–3 cards for a side-by-side view</span></div>
+    <div id="cards"></div>
+  </section>
+  <p class="note">Scores are decision support, not an automated hiring decision. Names and contact details are removed before scoring. Resumes and job descriptions are processed in memory and not stored, but their text is sent to an AI provider (Groq). Review every shortlist yourself.</p>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let jdFile=null,files=[],results=[],job=null,jobR=null,cmp=null,short=new Set(),sel=new Set(),qcache={};
+
+// ---- access gate
+let code='';try{code=localStorage.getItem('mm_code')||''}catch(e){}
+const hdr=()=>code?{'X-Access-Code':code}:{};
+async function boot(){
+  const r=await fetch('/api/check',{headers:hdr()}).catch(()=>null);
+  const ok=r&&r.ok;
+  $('gate').style.display=ok?'none':'flex';$('app').style.display=ok?'block':'none';
+  return ok;
+}
+$('enter').onclick=async()=>{
+  code=$('code').value.trim();$('gerr').textContent='';
+  if(await boot()){try{localStorage.setItem('mm_code',code)}catch(e){}}else $('gerr').textContent='Invalid access code.';
+};
+$('code').onkeydown=e=>{if(e.key==='Enter')$('enter').click()};
+boot();
+async function chk(res){
+  if(res.ok)return;
+  if(res.status===401){boot();throw new Error('Access code required.')}
+  const e=await res.json().catch(()=>({}));
+  throw new Error(typeof e.detail==='string'?e.detail:'Request failed');
+}
+
+// ---- inputs
+const drop=$('drop'),pick=$('pick');
+drop.onclick=()=>pick.click();
+pick.onchange=()=>{add([...pick.files]);pick.value=''};
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',ev=>add([...ev.dataTransfer.files]));
+function add(list){
+  for(const f of list){
+    if(!/\.(pdf|docx)$/i.test(f.name)||files.length>=10)continue;
+    if(!files.some(x=>x.name===f.name&&x.size===f.size))files.push(f);
+  }
+  drawFiles();
+}
+function drawFiles(){
+  $('files').innerHTML=files.map((f,i)=>`<div><span>${esc(f.name)}</span><button onclick="files.splice(${i},1);drawFiles()">✕</button></div>`).join('');
+  drop.textContent=files.length?`${files.length}/10 added · drop more or click`:'Drop files here or click to browse';
+  ready();
+}
+const ready=()=>{$('next').disabled=!((jdFile||$('jd').value.trim().length>=50)&&files.length)};
+$('jd').oninput=ready;
+$('jdbtn').onclick=()=>{jdFile?clearJd():$('jdpick').click()};
+$('jdpick').onchange=()=>{
+  const f=$('jdpick').files[0];$('jdpick').value='';
+  if(!f||!/\.(pdf|docx|txt)$/i.test(f.name))return;
+  jdFile=f;$('jd').disabled=true;$('jd').style.opacity=.4;
+  $('jdname').textContent=f.name;$('jdbtn').textContent='Remove document';ready();
+};
+function clearJd(){jdFile=null;$('jd').disabled=false;$('jd').style.opacity=1;$('jdname').textContent='';$('jdbtn').textContent='Or upload a document (PDF, DOCX, TXT)';ready()}
+
+// ---- step 1: parse JD, let the recruiter edit requirements
+const setStatus=(t,bad)=>{$('status').className=bad?'err':'';$('status').textContent=t};
+$('next').onclick=async()=>{
+  setStatus('Reading job description…');$('next').disabled=true;
+  const fd=new FormData();
+  if(jdFile)fd.append('jd_file',jdFile);else fd.append('jd',$('jd').value);
+  try{
+    const res=await fetch('/api/parse-jd',{method:'POST',body:fd,headers:hdr()});
+    await chk(res);
+    job=await res.json();job.must_have=job.must_have||[];
+    drawReview();$('review').style.display='block';setStatus('');
+    $('review').scrollIntoView({behavior:'smooth'});
+  }catch(e){setStatus(e.message,1)}
+  ready();
+};
+$('back').onclick=()=>{$('review').style.display='none'};
+function chips(key){
+  return job[key].map((s,i)=>`<span class="chip ${job.must_have.includes(s)?'must':''}"><button class="fl" title="Must-have (knockout)" onclick="must('${key}',${i})">⚑</button>${esc(s)}<button onclick="rm('${key}',${i})">✕</button></span>`).join('')||'<span style="color:var(--mut);font-size:13px">none</span>';
+}
+function drawReview(){
+  $('role').textContent=job.role||'—';$('creq').innerHTML=chips('req_skills');$('cpref').innerHTML=chips('preferred_skills');
+  $('minexp').value=job.min_exp??'';
+  $('edu').innerHTML=job.education_requirements.length?`<ul>${job.education_requirements.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'None stated';
+}
+function must(k,i){const s=job[k][i];job.must_have=job.must_have.includes(s)?job.must_have.filter(x=>x!==s):[...job.must_have,s];drawReview()}
+function rm(k,i){const s=job[k][i];job[k].splice(i,1);job.must_have=job.must_have.filter(x=>x!==s);drawReview()}
+[['areq','req_skills'],['apref','preferred_skills']].forEach(([id,k])=>$(id).onkeydown=e=>{
+  if(e.key!=='Enter')return;const v=e.target.value.trim();
+  if(v&&![...job.req_skills,...job.preferred_skills].some(x=>x.toLowerCase()===v.toLowerCase()))job[k].push(v);
+  e.target.value='';drawReview();
+});
+
+// ---- step 2: analyze (server-sent events over fetch)
+$('go').onclick=async()=>{
+  job.min_exp=$('minexp').value===''?null:+$('minexp').value;
+  results=[];jobR=null;cmp=null;short=new Set();sel=new Set();qcache={};
+  $('go').disabled=true;$('results').style.display='block';$('ai').innerHTML='';render();
+  const total=files.length;setStatus('Scoring resumes… 0/'+total);
+  const fd=new FormData();fd.append('jd_json',JSON.stringify(job));files.forEach(f=>fd.append('files',f));
+  try{
+    const res=await fetch('/api/analyze',{method:'POST',body:fd,headers:hdr()});
+    await chk(res);
+    const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+    while(true){
+      const {done,value}=await rd.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.indexOf('\n\n'))>=0){handle(buf.slice(0,i),total);buf=buf.slice(i+2)}
+    }
+  }catch(e){setStatus(e.message,1)}
+  $('go').disabled=false;
+};
+function handle(blk,total){
+  const ev=(blk.match(/^event: (.*)$/m)||[])[1],raw=(blk.match(/^data: (.*)$/m)||[])[1];
+  if(!ev||!raw)return;const d=JSON.parse(raw);
+  if(ev==='jd')jobR=d;
+  if(ev==='candidate'){results.push(d);setStatus(`Scoring resumes… ${results.length}/${total}`);render()}
+  if(ev==='comparison'){cmp=d;render()}
+  if(ev==='done')setStatus(`Done · ${d.analyzed} analyzed`+(d.failed?` · ${d.failed} failed`:''));
+  if(ev==='error')setStatus(d.message,1);
+}
+
+// ---- results
+const W=()=>({s:+$('ws').value,e:+$('we').value,d:+$('wd').value});
+const ov=r=>{const w=W(),t=(w.s+w.e+w.d)||1;return Math.round((r.scores.skills*w.s+r.scores.experience*w.e+r.scores.education*w.d)/t*10)/10};
+const col=v=>v>=75?'var(--ok)':v>=50?'var(--mid)':'var(--bad)';
+['ws','we','wd','min'].forEach(k=>$(k).oninput=()=>{$({ws:'vs',we:'ve',wd:'vd',min:'vm'}[k]).textContent=$(k).value;render()});
+['only','hko'].forEach(k=>$(k).onchange=render);
+const tog=id=>{short.has(id)?short.delete(id):short.add(id);render()};
+const pickCmp=id=>{if(sel.has(id))sel.delete(id);else if(sel.size<3)sel.add(id);render()};
+const ranked=()=>results.filter(r=>r.status==='ok').map(r=>({...r,ov:ov(r)})).sort((a,b)=>b.ov-a.ov).map((r,i)=>({...r,rank:i+1}));
+const li=a=>`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+
+async function qs(id){
+  const r=ranked().find(x=>x.id===id);if(!r||!jobR)return;
+  qcache[id]='loading';render();
+  try{
+    const res=await fetch('/api/questions',{method:'POST',headers:{'Content-Type':'application/json',...hdr()},body:JSON.stringify({
+      role:jobR.role,skills:r.skills.slice(0,40),strengths:r.strengths,gaps:r.gaps,
+      missing_skills:r.skill_matches.filter(m=>m.level==='none').map(m=>m.skill),must_have:jobR.must_have})});
+    await chk(res);qcache[id]=(await res.json()).questions;
+  }catch(e){qcache[id]='error:'+e.message}
+  render();
+}
+function qhtml(r){
+  const q=qcache[r.id];
+  if(!q)return `<button class="btn ghost noprint" onclick="qs(${r.id})">Interview questions</button>`;
+  if(q==='loading')return '<p>Generating…</p>';
+  if(typeof q==='string')return `<p class="err">${esc(q.slice(6))}</p><button class="btn ghost" onclick="qs(${r.id})">Retry</button>`;
+  return `<b>Interview questions</b><ol>${q.map(x=>`<li>${esc(x.question)}<br><small>${esc(x.why)}</small></li>`).join('')}</ol>`;
+}
+function cmpView(all){
+  const rs=all.filter(r=>sel.has(r.id));if(rs.length<2)return '';
+  const row=(l,f)=>`<tr><th>${l}</th>${rs.map(r=>`<td>${f(r)}</td>`).join('')}</tr>`;
+  return `<div class="sec">Side by side</div><div class="panel mx"><table class="cmp"><tr><th></th>${rs.map(r=>`<th>#${r.rank} ${esc(r.name)}</th>`).join('')}</tr>
+  ${row('Overall',r=>`<b style="color:${col(r.ov)}">${r.ov}</b>`)}${row('Skills',r=>Math.round(r.scores.skills))}${row('Experience',r=>Math.round(r.scores.experience))}${row('Education',r=>Math.round(r.scores.education))}
+  ${row('Missing must-haves',r=>r.knockouts.length?esc(r.knockouts.join(', ')):'—')}
+  ${row('Missing skills',r=>esc(r.skill_matches.filter(m=>m.level==='none').map(m=>m.skill).join(', ')||'—'))}
+  ${row('Strengths',r=>li(r.strengths))}${row('Gaps',r=>li(r.gaps))}${row('Verdict',r=>esc(r.verdict))}</table></div>`;
+}
+function render(){
+  const all=ranked(),min=+$('min').value,only=$('only').checked,hko=$('hko').checked;
+  const rows=all.filter(r=>r.ov>=min&&(!only||short.has(r.id))&&!(hko&&r.knockouts.length));
+  $('ai').innerHTML=cmp&&(cmp.summary||cmp.key_differences.length)?`<div class="sec">Comparison</div><div class="panel ai">${esc(cmp.summary)}${cmp.why_top_ranked_first?`<p><b>Why #1 leads:</b> ${esc(cmp.why_top_ranked_first)}</p>`:''}${cmp.key_differences.length?li(cmp.key_differences):''}</div>`:'';
+  const sk=jobR?[...jobR.req_skills,...jobR.preferred_skills]:[],nreq=jobR?jobR.req_skills.length:0;
+  const mh=jobR?jobR.must_have.map(x=>x.toLowerCase()):[];
+  $('mx').innerHTML=rows.length&&sk.length?`<div class="sec">Skills matrix</div><div class="panel mx"><table><tr><th></th>${sk.map((s,i)=>`<th title="${i<nreq?'Required':'Preferred'}">${mh.includes(s.toLowerCase())?'⚑ ':''}${esc(s)}${i<nreq?'':' ·'}</th>`).join('')}</tr>${rows.map(r=>`<tr><td>#${r.rank} ${esc(r.name)}</td>${sk.map((s,i)=>{const m=r.skill_matches.length===sk.length?r.skill_matches[i]:r.skill_matches.find(x=>x.skill.toLowerCase()===s.toLowerCase());const l=m?m.level:'none';return `<td><span class="c ${l}" title="${esc(m&&m.evidence||l)}"></span></td>`}).join('')}</tr>`).join('')}</table></div><div class="note" style="margin-top:6px">Green strong · amber partial · grey none · ⚑ must-have · “·” preferred</div>`:'';
+  $('cmpv').innerHTML=cmpView(all);
+  const bad=results.filter(r=>r.status!=='ok').map(r=>`<div class="card"><b>${esc(r.filename)}</b> <span class="err">· ${esc(r.error)}</span></div>`).join('');
+  $('cards').innerHTML=rows.map(r=>`<div class="card"><div class="top"><div class="rank">#${r.rank}</div><div class="nm"><b>${esc(r.name)}</b><span>${esc([r.email,r.phone].filter(Boolean).join(' · '))}</span></div><label class="cbx"><input type="checkbox" ${sel.has(r.id)?'checked':''} onchange="pickCmp(${r.id})">Compare</label><div class="big" style="color:${col(r.ov)}">${r.ov}</div><button class="star ${short.has(r.id)?'on':''}" onclick="tog(${r.id})" title="Shortlist">${short.has(r.id)?'★':'☆'}</button></div>
+  ${r.knockouts.length?`<div class="ko" style="margin-top:8px">⚑ Missing must-have: ${esc(r.knockouts.join(', '))}</div>`:''}
+  <div class="mini">${[['Skills',r.scores.skills],['Experience',r.scores.experience],['Education',r.scores.education]].map(([n,v])=>`<div>${n} · ${Math.round(v)}<div class="track"><i style="width:${v}%;background:${col(v)}"></i></div></div>`).join('')}</div>
+  <div>${esc(r.verdict)}</div>
+  <details${qcache[r.id]?' open':''}><summary>Details</summary><div class="cols"><div><b>Strengths</b>${li(r.strengths)}</div><div><b>Gaps</b>${li(r.gaps)}</div></div>${r.experience_met==null?'':`<p>Experience requirement: ${r.experience_met?'met':'not met'}</p>`}<div>${qhtml(r)}</div></details></div>`).join('')+bad;
+}
+
+// ---- export / print
+$('csv').onclick=()=>{
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const rows=ranked().filter(r=>r.ov>=+$('min').value&&(!$('only').checked||short.has(r.id))&&!($('hko').checked&&r.knockouts.length));
+  const head=['Rank','Name','Email','Phone','Overall','Skills','Experience','Education','Shortlisted','Missing must-haves','Missing skills','Verdict'];
+  const body=rows.map(r=>[r.rank,r.name,r.email,r.phone,r.ov,r.scores.skills,r.scores.experience,r.scores.education,short.has(r.id)?'yes':'',r.knockouts.join('; '),r.skill_matches.filter(m=>m.level==='none').map(m=>m.skill).join('; '),r.verdict].map(q).join(','));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([[head.map(q).join(','),...body].join('\n')],{type:'text/csv'}));
+  a.download='matchmaker-results.csv';a.click();
+};
+$('print').onclick=()=>window.print();
+window.onbeforeprint=()=>document.querySelectorAll('details').forEach(d=>d.open=true);
+</script>
+</body>
+</html>

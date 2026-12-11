@@ -40,6 +40,8 @@ def extract_text(filename: str, data: bytes) -> str:
         text = _read_pdf(data)
     elif ext == ".docx":
         text = _read_docx(data)
+    elif ext == ".txt":
+        text = data.decode("utf-8", errors="replace")
     else:
         raise ExtractError("Unsupported file type.")
     text = text.strip()

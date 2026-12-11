@@ -1,10 +1,11 @@
+import json
 import logging
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import llm
 from .extract import ExtractError, extract_text
-from .schemas import JD, Comparison, Resume, Score
+from .schemas import JD, Comparison, Questions, Resume, Score
 
 log = logging.getLogger("matchmaker")
 
@@ -45,6 +46,14 @@ why_top_ranked_first: why the highest-scoring candidate edges out the second one
 key_differences: at most 5 short, concrete contrasts between candidates (refer to them by name)."""
 
 
+QUESTIONS_SYSTEM = """You are a senior interviewer. Write exactly 6 interview questions for this candidate and role.
+- 2 questions that probe the candidate's strongest areas in depth.
+- 3 fair, constructive questions that explore their gaps or missing skills.
+- 1 question about how they would approach a realistic problem from the role.
+Each question gets a one-sentence 'why' (what it reveals). Base everything only on the data provided.
+Never ask about age, gender, family, religion, nationality, health or other protected topics."""
+
+
 @dataclass(frozen=True)
 class Weights:
     skills: float = 0.5
@@ -63,6 +72,36 @@ def overall(score: Score, w: Weights = DEFAULT_WEIGHTS) -> float:
         + score.education_score * w.education
     ) / total
     return round(value, 1)
+
+
+def normalize_jd(job: JD) -> JD:
+    """Clean recruiter-edited requirements and make sure every must-have is also a scored skill."""
+
+    def clean(xs: list[str]) -> list[str]:
+        return [x.strip()[:200] for x in xs if x and x.strip()][:30]
+
+    req, pref, must = clean(job.req_skills), clean(job.preferred_skills), clean(job.must_have)
+    seen = {x.lower() for x in req + pref}
+    for m in must:
+        if m.lower() not in seen:
+            req.append(m)
+            seen.add(m.lower())
+    return job.model_copy(update={"req_skills": req, "preferred_skills": pref, "must_have": must})
+
+
+def find_knockouts(job: JD, score: Score) -> list[str]:
+    """Must-have skills the model rated 'none'. Skills the model skipped are NOT counted as missing."""
+    skills = job.req_skills + job.preferred_skills
+    levels: dict[str, str] = {}
+    for i, m in enumerate(score.skill_matches):
+        levels[m.skill.lower()] = m.level
+        if len(score.skill_matches) == len(skills):
+            levels[skills[i].lower()] = m.level
+    return [s for s in job.must_have if levels.get(s.lower()) == "none"]
+
+
+async def generate_questions(req: dict) -> Questions:
+    return await llm.call_json(QUESTIONS_SYSTEM, f"DATA:\n{json.dumps(req)}", Questions)
 
 
 async def parse_jd(jd_text: str) -> JD:
@@ -94,8 +133,6 @@ async def compare(job: JD, results: list[dict]) -> Comparison:
         }
         for r in ranked
     ]
-    import json
-
     user = f"ROLE: {job.role}\nCANDIDATES (highest score first):\n{json.dumps(compact)}"
     return await llm.call_json(COMPARE_SYSTEM, user, Comparison)
 
@@ -121,6 +158,7 @@ async def analyze_resume(idx: int, filename: str, data: bytes, job: JD) -> dict:
         },
         "skill_matches": [m.model_dump() for m in score.skill_matches],
         "experience_met": score.experience_met,
+        "knockouts": find_knockouts(job, score),
         "strengths": score.strengths,
         "gaps": score.gaps,
         "verdict": score.verdict,
